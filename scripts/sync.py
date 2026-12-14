@@ -29,6 +29,17 @@ MAJESTIC = "https://majesticcarmats.com/?ref=sethchaney"
 MAT_WORDS = ("floor liner", "floorliner", "floor mat", "floor-mat", "floor-liner", "cargo mat", "cargo liner",
              "cargo-mat", "cargo-liner", "car mat", "digifit", "all-weather-floor")
 
+# Affiliate: Vicrez (Tapfiliate, ref m2fhndc). A "Vicrez (supports the channel)" button is added next to a
+# store link ONLY when Vicrez sells that exact part (same brand + part number + fitment). Map the original
+# store URL to the Vicrez product URL here. Checked 2026-12-14: Vicrez only carries its own house brands
+# (Vicrez, Vicrez Performance, VCORSA tires, etc.), so none of the current parts match and this is empty.
+VICREZ_REF = "m2fhndc"
+VICREZ_HOME = f"https://www.vicrez.com/?ref={VICREZ_REF}"
+VICREZ = {}
+
+def vicrez_url(u):
+    return u + ("&" if "?" in u else "?") + "ref=" + VICREZ_REF
+
 def is_mat_card(title, links):
     text = (title + " " + " ".join(links)).lower()
     return any(w in text for w in MAT_WORDS)
@@ -46,10 +57,15 @@ def pretty(d):
 
 def render(vid, title, meta, d, links, short=True):
     watch = f"https://youtube.com/shorts/{vid}" if short else f"https://www.youtube.com/watch?v={vid}"
-    links = [u for u in links if "majesticcarmats.com" not in u][:6]
+    links = [u for u in links if "majesticcarmats.com" not in u and "vicrez.com" not in u][:6]
+    links = [x for u in links for x in ([u, vicrez_url(VICREZ[u])] if u in VICREZ else [u])]
     if is_mat_card(title, links):
         links = links + [MAJESTIC]
-    shop = "".join(f'<a class="buy{' aff' if 'majesticcarmats.com' in u else ''}" href="{html.escape(u)}" target="_blank" rel="noopener {'sponsored' if 'majesticcarmats.com' in u else 'nofollow'}">{html.escape(store(u))} <span>↗</span></a>' for u in links)
+    def aff(u):
+        return "majesticcarmats.com" in u or "vicrez.com" in u
+    def label(u):
+        return "Vicrez (supports the channel)" if "vicrez.com" in u else store(u)
+    shop = "".join(f'<a class="buy{' aff' if aff(u) else ''}" href="{html.escape(u)}" target="_blank" rel="noopener {'sponsored' if aff(u) else 'nofollow'}">{html.escape(label(u))} <span>↗</span></a>' for u in links)
     shop = f'<p class="lbl">Where to buy</p><div class="shop">{shop}</div>' if shop else '<p class="lbl muted">Parts list is in the video description</p>'
     tag = "Short" if short else "Full video"
     t = html.escape(title)
@@ -102,7 +118,7 @@ footer div{max-width:1180px;margin:auto;padding:24px 20px}footer a{color:var(--a
 <main id="m">"""
 
 FOOT = """</main>
-<footer><div>Prices change and results vary, so always check fitment for your exact year and trim before you buy. Install steps in our videos are general guides; follow the manufacturer's instructions and torque specs.<br><br>Some links are affiliate links; the channel may earn a commission at no extra cost to you.<br><br>Want your truck next? Comment on any video. · <a href="build.html">My build</a> · <a href="sponsors.html">Work with us</a> · © Bolt-On Breakdown</div></footer>
+<footer><div>Prices change and results vary, so always check fitment for your exact year and trim before you buy. Install steps in our videos are general guides; follow the manufacturer's instructions and torque specs.<br><br>Some links, including Majestic Car Mats and Vicrez, are affiliate links; the channel may earn a commission at no extra cost to you.<br><br>Shop Vicrez body kits, wheels and performance parts and support the channel: <a href="__VICREZ_HOME__" target="_blank" rel="noopener sponsored">Shop Vicrez ↗</a><br><br>Want your truck next? Comment on any video. · <a href="build.html">My build</a> · <a href="sponsors.html">Work with us</a> · © Bolt-On Breakdown</div></footer>
 <script>function f(){const q=document.getElementById('q').value.toLowerCase();document.querySelectorAll('.card').forEach(c=>c.style.display=c.dataset.q.includes(q)?'':'none')}</script>
 <script src="bot.js?v=1" defer></script>
 </body></html>
@@ -158,7 +174,7 @@ def main():
         print("nothing new"); return
     cards = new + cards
     body = "".join(render(**c) for c in cards)
-    open("index.html", "w", encoding="utf-8").write(HEAD.replace("__COUNT__", str(len(cards))) + body + FOOT)
+    open("index.html", "w", encoding="utf-8").write(HEAD.replace("__COUNT__", str(len(cards))) + body + FOOT.replace("__VICREZ_HOME__", VICREZ_HOME))
     print(f"added {len(new)} new video(s), {len(cards)} total")
 
 if __name__ == "__main__":
