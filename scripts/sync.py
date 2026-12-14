@@ -91,6 +91,7 @@ footer div{max-width:1180px;margin:auto;padding:24px 20px}
 FOOT = """</main>
 <footer><div>Prices change and results vary, so always check fitment for your exact year and trim before you buy. Install steps in our videos are general guides; follow the manufacturer's instructions and torque specs.<br><br>Want your truck next? Comment on any video. © Bolt-On Breakdown</div></footer>
 <script>function f(){const q=document.getElementById('q').value.toLowerCase();document.querySelectorAll('.card').forEach(c=>c.style.display=c.dataset.q.includes(q)?'':'none')}</script>
+<script src="bot.js?v=1" defer></script>
 </body></html>
 """
 
