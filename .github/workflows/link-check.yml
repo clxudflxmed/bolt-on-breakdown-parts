@@ -1,0 +1,30 @@
+name: Weekly parts link check
+on:
+  schedule:
+    - cron: "0 14 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check every parts link
+        run: |
+          grep -oE 'href="https?://[^"]+"' index.html | sed 's/href="//;s/"$//' | grep -vE 'youtube|tiktok|instagram' | sort -u > links.txt
+          : > broken.txt
+          while read -r u; do
+            code=$(curl -s -o /dev/null -L -A "Mozilla/5.0" --max-time 25 -w '%{http_code}' "$u" || echo 000)
+            if [ "$code" = "404" ] || [ "$code" = "410" ] || [ "$code" = "000" ]; then echo "- $code $u" >> broken.txt; fi
+          done < links.txt
+          echo "Checked $(wc -l < links.txt) links, $(wc -l < broken.txt) broken"
+      - name: Open an issue if any are broken
+        if: hashFiles('broken.txt') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -s broken.txt ]; then
+            gh issue create --title "Broken parts links $(date +%F)" --body "$(printf 'These parts links look dead or moved:\n\n'; cat broken.txt)"
+          fi
