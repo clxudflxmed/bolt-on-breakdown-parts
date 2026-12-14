@@ -21,7 +21,17 @@ STORES = {
     "everythingtruckparts.com": "Everything Truck Parts", "eibach.com": "Eibach",
     "americantrucks.com": "AmericanTrucks", "amazon.com": "Amazon", "summitracing.com": "Summit Racing",
     "autozone.com": "AutoZone", "ecstuning.com": "ECS Tuning", "weathertech.com": "WeatherTech",
+    "majesticcarmats.com": "Majestic Car Mats",
 }
+
+# Affiliate: Majestic Car Mats (referral link). Added only to cards about floor mats / liners / cargo mats.
+MAJESTIC = "https://majesticcarmats.com/?ref=sethchaney"
+MAT_WORDS = ("floor liner", "floorliner", "floor mat", "floor-mat", "floor-liner", "cargo mat", "cargo liner",
+             "cargo-mat", "cargo-liner", "car mat", "digifit", "all-weather-floor")
+
+def is_mat_card(title, links):
+    text = (title + " " + " ".join(links)).lower()
+    return any(w in text for w in MAT_WORDS)
 
 def store(u):
     host = urlparse(u).netloc.lower().removeprefix("www.")
@@ -36,7 +46,10 @@ def pretty(d):
 
 def render(vid, title, meta, d, links, short=True):
     watch = f"https://youtube.com/shorts/{vid}" if short else f"https://www.youtube.com/watch?v={vid}"
-    shop = "".join(f'<a class="buy" href="{html.escape(u)}" target="_blank" rel="noopener nofollow">{html.escape(store(u))} <span>↗</span></a>' for u in links[:6])
+    links = [u for u in links if "majesticcarmats.com" not in u][:6]
+    if is_mat_card(title, links):
+        links = links + [MAJESTIC]
+    shop = "".join(f'<a class="buy{' aff' if 'majesticcarmats.com' in u else ''}" href="{html.escape(u)}" target="_blank" rel="noopener {'sponsored' if 'majesticcarmats.com' in u else 'nofollow'}">{html.escape(store(u))} <span>↗</span></a>' for u in links)
     shop = f'<p class="lbl">Where to buy</p><div class="shop">{shop}</div>' if shop else '<p class="lbl muted">Parts list is in the video description</p>'
     tag = "Short" if short else "Full video"
     t = html.escape(title)
@@ -55,7 +68,7 @@ HEAD = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name=
 .bar{max-width:1180px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:12px 20px;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.3px;color:var(--ink);text-decoration:none}
 .logo{width:34px;height:34px;border-radius:9px;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:.85rem}
-.social{display:flex;gap:8px}.social a{font-size:.85rem;color:var(--ink);text-decoration:none;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:#fff}
+.social{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.social a.pg{border-color:var(--acc);color:var(--acc2);font-weight:600}.social a{font-size:.85rem;color:var(--ink);text-decoration:none;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:#fff}
 .social a:hover{border-color:var(--ink)}
 .hero{max-width:1180px;margin:auto;padding:36px 20px 8px}
 .hero h1{font-size:clamp(1.7rem,4vw,2.5rem);margin:0 0 8px;line-height:1.15}.hero p{color:var(--mut);margin:0 0 18px;max-width:640px;font-size:1.05rem}
@@ -77,11 +90,11 @@ main{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:
 .watch{margin-top:auto;text-align:center;background:var(--acc);color:#fff;font-weight:700;text-decoration:none;padding:10px;border-radius:10px;font-size:.92rem}
 .watch:hover{background:var(--acc2)}
 footer{border-top:1px solid var(--line);background:#fff;color:var(--mut);font-size:.85rem}
-footer div{max-width:1180px;margin:auto;padding:24px 20px}
-@media(max-width:560px){.social a{padding:5px 9px;font-size:.78rem}}
+footer div{max-width:1180px;margin:auto;padding:24px 20px}footer a{color:var(--acc2)}
+@media(max-width:560px){.social a{padding:5px 9px;font-size:.78rem}.bar{flex-wrap:wrap}}
 </style></head><body>
 <div class="top"><div class="bar"><a class="brand" href="./"><span class="logo">BB</span>Bolt-On Breakdown</a>
-<nav class="social"><a href="https://www.youtube.com/@BoltOnBreakdown" target="_blank" rel="noopener">YouTube</a><a href="https://www.tiktok.com/@boltonbreakdown" target="_blank" rel="noopener">TikTok</a><a href="https://www.instagram.com/boltonbreakdown/" target="_blank" rel="noopener">Instagram</a></nav></div></div>
+<nav class="social"><a class="pg" href="build.html">My build</a><a class="pg" href="sponsors.html">Work with us</a><a href="https://www.youtube.com/@BoltOnBreakdown" target="_blank" rel="noopener">YouTube</a><a href="https://www.tiktok.com/@boltonbreakdown" target="_blank" rel="noopener">TikTok</a><a href="https://www.instagram.com/boltonbreakdown/" target="_blank" rel="noopener">Instagram</a></nav></div></div>
 <section class="hero"><h1>The parts from every video, with real prices.</h1>
 <p>Saw a mod in one of our Shorts? Find the exact parts here and buy them straight from the brand or a well-known retailer.</p>
 <div class="trust"><span><b>__COUNT__</b> videos</span><span>Links go straight to the store</span><span>Nothing sold here, no sign-up</span></div>
@@ -89,7 +102,7 @@ footer div{max-width:1180px;margin:auto;padding:24px 20px}
 <main id="m">"""
 
 FOOT = """</main>
-<footer><div>Prices change and results vary, so always check fitment for your exact year and trim before you buy. Install steps in our videos are general guides; follow the manufacturer's instructions and torque specs.<br><br>Want your truck next? Comment on any video. © Bolt-On Breakdown</div></footer>
+<footer><div>Prices change and results vary, so always check fitment for your exact year and trim before you buy. Install steps in our videos are general guides; follow the manufacturer's instructions and torque specs.<br><br>Some links are affiliate links; the channel may earn a commission at no extra cost to you.<br><br>Want your truck next? Comment on any video. · <a href="build.html">My build</a> · <a href="sponsors.html">Work with us</a> · © Bolt-On Breakdown</div></footer>
 <script>function f(){const q=document.getElementById('q').value.toLowerCase();document.querySelectorAll('.card').forEach(c=>c.style.display=c.dataset.q.includes(q)?'':'none')}</script>
 <script src="bot.js?v=1" defer></script>
 </body></html>

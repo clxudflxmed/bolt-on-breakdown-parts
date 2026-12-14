@@ -15,10 +15,13 @@ jobs:
           python-version: "3.12"
       - name: Add any new uploads to the parts site
         run: python scripts/sync.py
+      - name: Update channel stats for the Work with us page
+        run: python scripts/stats.py
       - name: Publish
         run: |
-          if git diff --quiet; then echo "nothing new"; exit 0; fi
+          git add index.html stats.json
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
           git config user.name "bolt-on-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "Add new videos to parts site"
+          git commit -m "Daily update: new videos and channel stats"
           git push
