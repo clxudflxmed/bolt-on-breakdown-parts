@@ -38,7 +38,16 @@ VICREZ_HOME = f"https://www.vicrez.com/?ref={VICREZ_REF}"
 VICREZ = {}
 
 def vicrez_url(u):
+    if re.search(r"[?&]ref=", u):
+        return u
     return u + ("&" if "?" in u else "?") + "ref=" + VICREZ_REF
+
+def tag_vicrez(page):
+    """Make sure every vicrez.com link on the page carries the affiliate ref."""
+    def fix(m):
+        u = html.unescape(m.group(1))
+        return 'href="' + html.escape(vicrez_url(u)) + '"' if "vicrez.com" in urlparse(u).netloc.lower() else m.group(0)
+    return re.sub(r'href="(https?://[^"]+)"', fix, page)
 
 def is_mat_card(title, links):
     text = (title + " " + " ".join(links)).lower()
@@ -107,6 +116,9 @@ main{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:
 .watch:hover{background:var(--acc2)}
 footer{border-top:1px solid var(--line);background:#fff;color:var(--mut);font-size:.85rem}
 footer div{max-width:1180px;margin:auto;padding:24px 20px}footer a{color:var(--acc2)}
+.gear{max-width:1180px;margin:auto;padding:14px 20px 0}.gear h2{font-size:.72rem;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);margin:0 0 8px;font-weight:700}
+.gear-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.gear-card{display:flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;text-decoration:none;color:var(--ink);box-shadow:0 1px 2px #0000000a}
+.gear-card:hover{border-color:var(--acc)}.gear-k{font-size:.8rem;color:var(--mut)}.gear-card b{font-size:1rem}.gear-go{color:var(--acc2);font-weight:600;font-size:.88rem;margin-top:4px}.disc{color:var(--mut);font-size:.8rem;margin:8px 0 0}
 @media(max-width:560px){.social a{padding:5px 9px;font-size:.78rem}.bar{flex-wrap:wrap}}
 </style></head><body>
 <div class="top"><div class="bar"><a class="brand" href="./"><span class="logo">BB</span>Bolt-On Breakdown</a>
@@ -115,6 +127,7 @@ footer div{max-width:1180px;margin:auto;padding:24px 20px}footer a{color:var(--a
 <p>Saw a mod in one of our Shorts? Find the exact parts here and buy them straight from the brand or a well-known retailer.</p>
 <div class="trust"><span><b>__COUNT__</b> videos</span><span>Links go straight to the store</span><span>Nothing sold here, no sign-up</span></div>
 <input id="q" type="search" placeholder="Search your truck or mod: F-150, leveling kit, exhaust…" oninput="f()"></section>
+<section class="gear"><h2>Gear we use &amp; recommend</h2><div class="gear-grid"><a class="gear-card" href="https://majesticcarmats.com/?ref=sethchaney" target="_blank" rel="noopener sponsored"><span class="gear-k">Majestic Car Mats</span><b>Custom-fit floor mats for trucks &amp; Jeeps</b><span class="gear-go">Shop floor mats ↗</span></a><a class="gear-card" href="https://www.vicrez.com/?ref=m2fhndc" target="_blank" rel="noopener sponsored"><span class="gear-k">Vicrez</span><b>Body kits, lights &amp; accessories</b><span class="gear-go">Shop Vicrez ↗</span></a></div><p class="disc">Some links are affiliate links. We may earn a small commission at no extra cost to you.</p></section>
 <main id="m">"""
 
 FOOT = """</main>
@@ -174,7 +187,8 @@ def main():
         print("nothing new"); return
     cards = new + cards
     body = "".join(render(**c) for c in cards)
-    open("index.html", "w", encoding="utf-8").write(HEAD.replace("__COUNT__", str(len(cards))) + body + FOOT.replace("__VICREZ_HOME__", VICREZ_HOME))
+    out = HEAD.replace("__COUNT__", str(len(cards))) + body + FOOT.replace("__VICREZ_HOME__", VICREZ_HOME)
+    open("index.html", "w", encoding="utf-8").write(tag_vicrez(out))
     print(f"added {len(new)} new video(s), {len(cards)} total")
 
 if __name__ == "__main__":
