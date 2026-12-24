@@ -2,7 +2,7 @@
 Reads the channel's public YouTube feed, skips videos already on the page
 and anything about Tesla, and puts a card for each new one at the top.
 Run with --restyle to redraw every card in the current design."""
-import html, re, sys, urllib.request
+import html, re, sys, time, urllib.error, urllib.request
 from datetime import date as _d
 from urllib.parse import urlparse
 
@@ -154,7 +154,19 @@ def parse_cards(page):
 
 def fetch(url):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    return urllib.request.urlopen(req, timeout=30).read().decode("utf-8")
+    last = None
+    for attempt in range(4):
+        try:
+            return urllib.request.urlopen(req, timeout=30).read().decode("utf-8")
+        except urllib.error.HTTPError as e:
+            last = e
+            if e.code not in (429, 500, 502, 503, 504):
+                raise
+        except urllib.error.URLError as e:
+            last = e
+        if attempt < 3:
+            time.sleep(2 * (attempt + 1))
+    raise last
 
 def tag(e, name):
     m = re.search(rf"<{name}>(.*?)</{name}>", e, re.S)
