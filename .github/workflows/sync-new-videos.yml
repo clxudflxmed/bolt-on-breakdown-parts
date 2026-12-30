@@ -2,6 +2,7 @@ name: Add new videos
 on:
   schedule:
     - cron: "30 23 * * *"
+    - cron: "30 3 * * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -17,6 +18,7 @@ jobs:
         run: python scripts/sync.py
       - name: Update channel stats for the Work with us page
         run: python scripts/stats.py
+        continue-on-error: true
       - name: Publish
         run: |
           git add index.html stats.json

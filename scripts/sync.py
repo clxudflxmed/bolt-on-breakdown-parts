@@ -152,20 +152,24 @@ def parse_cards(page):
         out.append(dict(vid=vid, title=title, meta=ep, d=dm.group(1) if dm else "", links=list(dict.fromkeys(links)), short=short))
     return out
 
-def fetch(url):
+def fetch(url, attempts=6):
+    """Fetch with retries. YouTube's feed throws 5xx/429 blips, so back off up to ~5 min total."""
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     last = None
-    for attempt in range(4):
+    waits = [10, 20, 40, 60, 90]
+    for attempt in range(attempts):
         try:
             return urllib.request.urlopen(req, timeout=30).read().decode("utf-8")
         except urllib.error.HTTPError as e:
             last = e
             if e.code not in (429, 500, 502, 503, 504):
                 raise
-        except urllib.error.URLError as e:
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             last = e
-        if attempt < 3:
-            time.sleep(2 * (attempt + 1))
+        if attempt < attempts - 1:
+            w = waits[min(attempt, len(waits) - 1)]
+            print(f"fetch failed ({last}); retry {attempt + 2}/{attempts} in {w}s")
+            time.sleep(w)
     raise last
 
 def tag(e, name):
@@ -194,7 +198,11 @@ def main():
     page = open("index.html", encoding="utf-8").read()
     page = re.sub(r'href="(https?://[^"\n]+)\n[^"]*"', r'href="\1"', page)
     cards = parse_cards(page)
-    new = from_feed({c["vid"] for c in cards})
+    try:
+        new = from_feed({c["vid"] for c in cards})
+    except Exception as e:  # feed still down after retries: skip today, don't fail the run
+        print(f"::warning::YouTube feed unavailable after retries ({e}); skipping video sync this run")
+        return
     if not new and "--restyle" not in sys.argv:
         print("nothing new"); return
     cards = new + cards
