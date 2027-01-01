@@ -1,21 +1,21 @@
 {
-  "updated": "2026-12-31",
+  "updated": "2027-01-01",
   "site": {
-    "cards": 63,
-    "shorts": 55,
+    "cards": 64,
+    "shorts": 56,
     "full_videos": 8,
-    "parts_links": 97,
+    "parts_links": 99,
     "stores": 35,
-    "with_parts_list": 44,
+    "with_parts_list": 45,
     "first_video": "2026-11-04",
-    "last_30_days": 36,
+    "last_30_days": 35,
     "last_7_days": 9,
     "per_week": 7.7
   },
   "youtube": {
     "subscribers": 9,
-    "views": 23179,
-    "videos": 72,
-    "as_of": "2026-12-31"
+    "views": 23659,
+    "videos": 73,
+    "as_of": "2027-01-01"
   }
 }
